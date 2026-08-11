@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Hub | Painel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class' }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { filter: saturate(0.85) brightness(0.97); }
+        .drag-handle { cursor: grab; }
+        .drag-item { cursor: default; }
+        .video-preview { aspect-ratio: 16 / 9; }
+        .whatsapp-btn { transition: all 0.2s ease; box-shadow: 0 4px 12px rgba(37, 211, 102, 0.3); }
+        .whatsapp-btn:hover { transform: translateY(-3px); box-shadow: 0 6px 16px rgba(37, 211, 102, 0.4); }
+        .bio-card { transition: all 0.2s ease; }
+        .bio-card:hover { transform: translateY(-2px); }
+        .bio-page { max-width: 600px; }
+        .toast {
+            position: fixed; top: 20px; right: 20px; background: #4c1d95; color: white;
+            padding: 12px 24px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            z-index: 9999; transform: translateX(120%); transition: transform 0.3s ease; font-weight: 500;
+        }
+        .toast.show { transform: translateX(0); }
+        .toast.success { background: #16a34a; }
+        .toast.error { background: #dc2626; }
+        .drag-over { border: 2px dashed #6366f1 !important; background: #eef2ff !important; }
+        .dragging { opacity: 0.5; }
+        .avatar-upload { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 3px solid #e5e7eb; background: #f3f4f6; display: flex; align-items: center; justify-content: center; }
+        .avatar-upload i { font-size: 2rem; color: #9ca3af; }
+        .social-link-item { display: flex; align-items: center; gap: 8px; background: #f9fafb; border: 1px solid #e5e7eb; padding: 6px 10px; border-radius: 6px; }
+        .social-link-item:hover { border-color: #c7d2fe; }
+        .dark .social-link-item { background: #1f2937; border-color: #374151; }
+        .dark .avatar-upload { border-color: #374151; background: #1f2937; }
+        .sidebar { background-color: #1e293b !important; }
+        .sidebar .border-indigo-800 { border-color: #334155 !important; }
+        .sidebar .bg-indigo-800 { background-color: #334155 !important; }
+        .sidebar .text-indigo-300 { color: #94a3b8 !important; }
+        .sidebar .text-indigo-200 { color: #cbd5e1 !important; }
+        .sidebar .hover\:bg-indigo-800:hover { background-color: #334155 !important; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 dark:bg-gray-900 dark:text-gray-200">
+    <!-- Layout do Painel -->
+    <div class="flex h-screen overflow-hidden">
+        <!-- Barra Lateral -->
+        <div class="sidebar bg-indigo-900 text-white w-64 flex flex-col">
+            <div class="p-4 border-b border-indigo-800 flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <i class="fas fa-link text-2xl text-indigo-300"></i>
+                    <span class="nav-text text-xl font-bold">New Hub</span>
+                </div>
+                <button id="toggleSidebar" class="text-indigo-300 hover:text-white"><i class="fas fa-bars"></i></button>
+            </div>
+            <div class="p-4 border-b border-indigo-800 flex items-center space-x-3">
+                <div id="sidebarAvatar" class="h-10 w-10 rounded-full bg-indigo-700 flex items-center justify-center overflow-hidden">
+                    <i class="fas fa-user text-indigo-300"></i>
+                </div>
+                <div class="nav-text">
+                    <div id="sidebarName" class="font-medium">João Silva</div>
+                    <div class="text-xs text-indigo-300">@joaosilva</div>
+                </div>
+            </div>
+            <nav class="flex-1 overflow-y-auto py-2">
+                <div class="px-2 space-y-1">
+                    <a href="#" data-view="dashboard" class="nav-link flex items-center px-3 py-2 text-sm font-medium rounded-md bg-indigo-800 text-white">
+                        <i class="fas fa-tachometer-alt mr-3 text-indigo-300"></i><span class="nav-text">Painel</span>
+                    </a>
+                    <a href="#" data-view="users" class="nav-link flex items-center px-3 py-2 text-sm font-medium rounded-md text-indigo-200 hover:bg-indigo-800 hover:text-white">
+                        <i class="fas fa-users mr-3"></i><span class="nav-text">Usuários</span>
+                    </a>
+                    <a href="#" data-view="packages" class="nav-link flex items-center px-3 py-2 text-sm font-medium rounded-md text-indigo-200 hover:bg-indigo-800 hover:text-white">
+                        <i class="fas fa-box-open mr-3"></i><span class="nav-text">Pacotes de Cards</span>
+                    </a>
+                    <a href="#" class="flex items-center px-3 py-2 text-sm font-medium rounded-md text-indigo-200 hover:bg-indigo-800 hover:text-white">
+                        <i class="fas fa-play mr-3"></i><span class="nav-text">Vídeos</span>
+                    </a>
+                    <a href="#" class="flex items-center px-3 py-2 text-sm font-medium rounded-md text-indigo-200 hover:bg-indigo-800 hover:text-white">
+                        <i class="fab fa-whatsapp mr-3"></i><span class="nav-text">WhatsApp</span>
+                    </a>
+                    <a href="#" class="flex items-center px-3 py-2 text-sm font-medium rounded-md text-indigo-200 hover:bg-indigo-800 hover:text-white">
+                        <i class="fas fa-paint-brush mr-3"></i><span class="nav-text">Aparência</span>
+                    </a>
+                    <a href="#" class="flex items-center px-3 py-2 text-sm font-medium rounded-md text-indigo-200 hover:bg-indigo-800 hover:text-white">
+                        <i class="fas fa-chart-line mr-3"></i><span class="nav-text">Estatísticas</span>
+                    </a>
+                    <a href="#" class="flex items-center px-3 py-2 text-sm font-medium rounded-md text-indigo-200 hover:bg-indigo-800 hover:text-white">
+                        <i class="fas fa-cog mr-3"></i><span class="nav-text">Configurações</span>
+                    </a>
+                </div>
+            </nav>
+            <div class="p-4 border-t border-indigo-800">
+                <button id="toggleCollapse" class="w-full flex items-center justify-center text-indigo-300 hover:text-white">
+                    <i class="fas fa-chevron-left nav-text mr-2"></i><span class="nav-text">Recolher</span>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Conteúdo Principal -->
+        <div class="main-content flex-1 overflow-auto">
+            <header class="bg-white shadow-sm dark:bg-gray-800 dark:border-b dark:border-gray-700">
+                <div class="px-4 py-4 sm:px-6 lg:px-8 flex justify-between items-center">
+                    <h1 id="pageTitle" class="text-lg font-semibold text-gray-900 dark:text-gray-100">Painel</h1>
+                    <div class="flex items-center space-x-4">
+                        <button id="themeToggle" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700" title="Alternar tema">
+                            <i id="themeIcon" class="fas fa-moon text-gray-500 dark:text-gray-300"></i>
+                        </button>
+                        <button class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700"><i class="fas fa-bell text-gray-500 dark:text-gray-300"></i></button>
+                        <button class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700"><i class="fas fa-question-circle text-gray-500 dark:text-gray-300"></i></button>
+                    </div>
+                </div>
+            </header>
+            
+            <main class="p-4 sm:px-6 lg:px-8">
+                <!-- Dashboard -->
+                <div id="dashboardView" class="hidden">
+                    <div class="mb-4 p-3 bg-slate-100 dark:bg-slate-800 rounded-lg flex items-center justify-between gap-3 flex-wrap">
+                        <div>
+                            <p class="text-sm font-medium text-gray-700 dark:text-gray-300">Gerenciando página de:</p>
+                            <select id="currentUserSelect" class="mt-1 text-lg font-bold text-gray-900 dark:text-gray-100 bg-transparent border border-gray-300 dark:border-gray-600 rounded-md px-2 py-1 dark:bg-gray-700 dark:text-gray-200"></select>
+                        </div>
+                        <span class="text-xs bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-1 rounded-full">
+                            <i class="fas fa-globe mr-1"></i><span id="currentUserDomain">joaosilva.meusite.com</span>
+                        </span>
+                    </div>
+                    
+                    <!-- Estatísticas -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                        <div class="bg-white rounded-lg shadow p-4 dark:bg-gray-800 dark:border dark:border-gray-700">
+                            <div class="flex items-center justify-between">
+                                <div><p class="text-sm font-medium text-gray-500 dark:text-gray-400">Visualizações</p><p class="text-2xl font-bold text-gray-900 dark:text-gray-100">1.248</p></div>
+                                <div class="p-3 rounded-full bg-blue-100 text-blue-600 dark:bg-blue-900 dark:text-blue-300"><i class="fas fa-eye"></i></div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-4 dark:bg-gray-800 dark:border dark:border-gray-700">
+                            <div class="flex items-center justify-between">
+                                <div><p class="text-sm font-medium text-gray-500 dark:text-gray-400">Cliques em Links</p><p class="text-2xl font-bold text-gray-900 dark:text-gray-100">326</p></div>
+                                <div class="p-3 rounded-full bg-green-100 text-green-600 dark:bg-green-900 dark:text-green-300"><i class="fas fa-mouse-pointer"></i></div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-4 dark:bg-gray-800 dark:border dark:border-gray-700">
+                            <div class="flex items-center justify-between">
+                                <div><p class="text-sm font-medium text-gray-500 dark:text-gray-400">Visual. de Vídeos</p><p class="text-2xl font-bold text-gray-900 dark:text-gray-100">189</p></div>
+                                <div class="p-3 rounded-full bg-purple-100 text-purple-600 dark:bg-purple-900 dark:text-purple-300"><i class="fas fa-play"></i></div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-4 dark:bg-gray-800 dark:border dark:border-gray-700">
+                            <div class="flex items-center justify-between">
+                                <div><p class="text-sm font-medium text-gray-500 dark:text-gray-400">Cliques WhatsApp</p><p class="text-2xl font-bold text-gray-900 dark:text-gray-100">47</p></div>
+                                <div class="p-3 rounded-full bg-green-100 text-green-600 dark:bg-green-900 dark:text-green-300"><i class="fab fa-whatsapp"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Conteúdo principal -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Editor -->
+                        <div class="lg:col-span-2 space-y-6">
+                            <!-- Perfil -->
+                            <div class="bg-white rounded-lg shadow overflow-hidden dark:bg-gray-800 dark:border dark:border-gray-700">
+                                <div class="px-4 py-5 sm:px-6 border-b border-gray-200 dark:border-gray-700">
+                                    <h3 class="text-lg font-medium leading-6 text-gray-900 dark:text-gray-100">Perfil da Página</h3>
+                                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Personalize a foto, nome e descrição</p>
+                                </div>
+                                <div class="p-4 space-y-4">
+                                    <div class="flex items-center space-x-4">
+                                        <div id="profileAvatarDisplay" class="avatar-upload"><i class="fas fa-user text-gray-400"></i></div>
+                                        <div class="flex-1 space-y-2">
+                                            <div>
+                                                <label for="profileAvatar" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Foto de Perfil</label>
+                                                <div class="mt-1 flex items-center space-x-2">
+                                                    <input type="file" id="profileAvatar" accept="image/*" class="sr-only">
+                                                    <button id="uploadAvatarBtn" type="button" class="px-3 py-2 bg-indigo-50 text-indigo-600 rounded-md text-sm font-medium hover:bg-indigo-100 dark:bg-indigo-900 dark:text-indigo-300 dark:hover:bg-indigo-800"><i class="fas fa-upload mr-1"></i> Enviar Foto</button>
+                                                    <button id="removeAvatarBtn" type="button" class="px-3 py-2 bg-gray-100 text-gray-600 rounded-md text-sm font-medium hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"><i class="fas fa-times mr-1"></i> Remover</button>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label for="profileName" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Nome / Usuário</label>
+                                                <input type="text" id="profileName" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200" placeholder="Seu nome">
+                                            </div>
+                                            <div>
+                                                <label for="profileBio" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Descrição / Bio</label>
+                                                <textarea id="profileBio" rows="2" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200" placeholder="Fale sobre você"></textarea>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="px-4 py-3 border-t border-gray-200 dark:border-gray-700 flex justify-end">
+                                    <button id="saveProfileBtn" class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">Salvar Perfil</button>
+                                </div>
+                            </div>
+
+                            <!-- Redes Sociais -->
+                            <div class="bg-white rounded-lg shadow overflow-hidden dark:bg-gray-800 dark:border dark:border-gray-700">
+                                <div class="px-4 py-5 sm:px-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+                                    <div>
+                                        <h3 class="text-lg font-medium leading-6 text-gray-900 dark:text-gray-100">Redes Sociais</h3>
+                                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Adicione ícones sociais da página pública</p>
+                                    </div>
+                                    <button id="addSocialBtn" class="px-3 py-2 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700"><i class="fas fa-plus mr-1"></i> Adicionar</button>
+                                </div>
+                                <div class="p-4"><div id="socialLinksList" class="space-y-3"></div></div>
+                                <div class="px-4 py-3 border-t border-gray-200 dark:border-gray-700 flex justify-end">
+                                    <button id="saveSocialBtn" class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">Salvar Redes Sociais</button>
+                                </div>
+                            </div>
+
+                            <!-- Editor -->
+                            <div class="bg-white rounded-lg shadow overflow-hidden dark:bg-gray-800 dark:border dark:border-gray-700">
+                                <div class="px-4 py-5 sm:px-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+                                    <div>
+                                        <h3 class="text-lg font-medium leading-6 text-gray-900 dark:text-gray-100">Editor de Página</h3>
+                                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Arraste e solte para reorganizar</p>
+                                    </div>
+                                    <button id="addContentBtn" class="px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700"><i class="fas fa-plus mr-1"></i> Adicionar Conteúdo</button>
+                                </div>
+                                <div id="editorList" class="p-4 space-y-4"></div>
+                            </div>
+
+                            <!-- Modal Conteúdo -->
+                            <div id="contentModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+                                <div class="bg-white rounded-lg shadow-xl max-w-md w-full dark:bg-gray-800">
+                                    <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+                                        <h3 id="modalTitle" class="text-lg font-medium text-gray-900 dark:text-gray-100">Adicionar Conteúdo</h3>
+                                        <button id="closeModalBtn" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"><i class="fas fa-times"></i></button>
+                                    </div>
+                                    <div id="modalBody" class="p-6 space-y-4">
+                                        <div id="linkFields" class="space-y-4">
+                                            <div>
+                                                <label for="linkTitle" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Título do Link</label>
+                                                <input type="text" id="linkTitle" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200" placeholder="Ex: Meu Site">
+                                            </div>
+                                            <div>
+                                                <label for="linkUrl" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">URL</label>
+                                                <input type="text" id="linkUrl" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200" placeholder="https://exemplo.com">
+                                            </div>
+                                            <div>
+                                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Imagem do Card (opcional)</label>
+                                                <div class="flex items-center space-x-3">
+                                                    <div id="linkImagePreview" class="h-14 w-20 rounded overflow-hidden bg-gray-100 flex items-center justify-center border border-gray-200 dark:bg-gray-700 dark:border-gray-600"><i class="fas fa-image text-gray-400"></i></div>
+                                                    <div class="flex flex-col space-y-2">
+                                                        <button id="uploadLinkImageBtn" type="button" class="px-3 py-1.5 bg-indigo-50 text-indigo-600 rounded-md text-sm font-medium hover:bg-indigo-100 dark:bg-indigo-900 dark:text-indigo-300 dark:hover:bg-indigo-800"><i class="fas fa-upload mr-1"></i> Enviar Imagem</button>
+                                                        <button id="removeLinkImageBtn" type="button" class="px-3 py-1.5 bg-gray-100 text-gray-600 rounded-md text-sm font-medium hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 hidden"><i class="fas fa-times mr-1"></i> Remover</button>
+                                                    </div>
+                                                    <input type="file" id="linkImageInput" accept="image/*" class="sr-only">
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label for="linkIcon" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Ícone (Classe Font Awesome)</label>
+                                                <input type="text" id="linkIcon" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200" placeholder="fas fa-globe" value="fas fa-link">
+                                            </div>
+                                        </div>
+                                        <div id="videoFields" class="space-y-4 hidden">
+                                            <div>
+                                                <label for="videoUrl" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">URL do YouTube</label>
+                                                <input type="text" id="videoUrl" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200" placeholder="https://www.youtube.com/watch?v=...">
+                                            </div>
+                                            <div>
+                                                <label for="videoTitle" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Título do Vídeo</label>
+                                                <input type="text" id="videoTitle" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200" placeholder="Título do vídeo">
+                                            </div>
+                                            <div>
+                                                <label for="videoDesc" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Descrição (opcional)</label>
+                                                <textarea id="videoDesc" rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200" placeholder="Descrição do vídeo"></textarea>
+                                            </div>
+                                        </div>
+                                        <div id="headerFields" class="space-y-4 hidden">
+                                            <div>
+                                                <label for="headerTitle" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Título do Cabeçalho</label>
+                                                <input type="text" id="headerTitle" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200" placeholder="Título do cabeçalho">
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label for="contentType" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tipo de Conteúdo</label>
+                                            <select id="contentType" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200">
+                                                <option value="link">Link</option>
+                                                <option value="video">Vídeo do YouTube</option>
+                                                <option value="header">Cabeçalho</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex justify-end space-x-3">
+                                        <button id="cancelModalBtn" type="button" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700">Cancelar</button>
+                                        <button id="saveContentBtn" type="button" class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">Salvar</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- WhatsApp -->
+                            <div class="bg-white rounded-lg shadow overflow-hidden dark:bg-gray-800 dark:border dark:border-gray-700">
+                                <div class="px-4 py-5 sm:px-6 border-b border-gray-200 dark:border-gray-700">
+                                    <h3 class="text-lg font-medium leading-6 text-gray-900 dark:text-gray-100">Botão do WhatsApp</h3>
+                                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Configure o botão flutuante do WhatsApp</p>
+                                </div>
+                                <div class="p-4 space-y-4">
+                                    <div class="flex items-center justify-between">
+                                        <div><label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Ativar Botão WhatsApp</label><p class="text-xs text-gray-500 dark:text-gray-400">Mostrar botão flutuante na página</p></div>
+                                        <label class="switch inline-block w-12 h-6 relative"><input type="checkbox" id="whatsappToggle" class="sr-only" checked><span class="toggle-background absolute inset-0 bg-gray-300 rounded-full transition"></span><span class="toggle-dot absolute left-0 top-0 h-6 w-6 bg-white rounded-full shadow transform transition translate-x-0"></span></label>
+                                    </div>
+                                    <div id="whatsappSettings" class="space-y-4">
+                                        <div>
+                                            <label for="whatsappNumber" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Número do WhatsApp</label>
+                                            <input type="text" id="whatsappNumber" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200" placeholder="5511999999999" value="5511999999999">
+                                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Inclua código do país, sem espaços</p>
+                                        </div>
+                                        <div>
+                                            <label for="whatsappMessage" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Mensagem Padrão (opcional)</label>
+                                            <input type="text" id="whatsappMessage" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200" placeholder="Olá! Vim através da sua página New Hub">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Posição</label>
+                                            <div class="mt-1 flex space-x-4">
+                                                <div class="flex items-center"><input id="position-right" name="position" type="radio" class="focus:ring-indigo-500 h-4 w-4 text-indigo-600 border-gray-300 dark:bg-gray-700 dark:border-gray-600" checked><label for="position-right" class="ml-2 block text-sm text-gray-700 dark:text-gray-300">Inferior Direito</label></div>
+                                                <div class="flex items-center"><input id="position-left" name="position" type="radio" class="focus:ring-indigo-500 h-4 w-4 text-indigo-600 border-gray-300 dark:bg-gray-700 dark:border-gray-600"><label for="position-left" class="ml-2 block text-sm text-gray-700 dark:text-gray-300">Inferior Esquerdo</label></div>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Estilo de Exibição</label>
+                                            <div class="mt-1 flex space-x-4">
+                                                <div class="flex items-center"><input id="style-icon" name="style" type="radio" class="focus:ring-indigo-500 h-4 w-4 text-indigo-600 border-gray-300 dark:bg-gray-700 dark:border-gray-600" checked><label for="style-icon" class="ml-2 block text-sm text-gray-700 dark:text-gray-300">Somente Ícone</label></div>
+                                                <div class="flex items-center"><input id="style-text" name="style" type="radio" class="focus:ring-indigo-500 h-4 w-4 text-indigo-600 border-gray-300 dark:bg-gray-700 dark:border-gray-600"><label for="style-text" class="ml-2 block text-sm text-gray-700 dark:text-gray-300">Ícone + Texto</label></div>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center justify-between"><div><label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Mostrar no Desktop</label></div><label class="switch inline-block w-12 h-6 relative"><input type="checkbox" id="desktopToggle" class="sr-only" checked><span class="toggle-background absolute inset-0 bg-gray-300 rounded-full transition"></span><span class="toggle-dot absolute left-0 top-0 h-6 w-6 bg-white rounded-full shadow transform transition translate-x-0"></span></label></div>
+                                        <div class="flex items-center justify-between"><div><label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Mostrar no Celular</label></div><label class="switch inline-block w-12 h-6 relative"><input type="checkbox" id="mobileToggle" class="sr-only" checked><span class="toggle-background absolute inset-0 bg-gray-300 rounded-full transition"></span><span class="toggle-dot absolute left-0 top-0 h-6 w-6 bg-white rounded-full shadow transform transition translate-x-0"></span></label></div>
+                                        <div class="pt-4 border-t border-gray-200 dark:border-gray-700">
+                                            <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Pré-visualização</h4>
+                                            <div id="whatsappPreviewContainer" class="relative h-40 bg-gray-50 rounded-lg border border-gray-200 flex items-end justify-end p-4 dark:bg-gray-700 dark:border-gray-600">
+                                                <div id="whatsappPreview" class="whatsapp-btn bg-green-500 text-white rounded-full p-3 flex items-center justify-center"><i class="fab fa-whatsapp text-xl"></i><span class="ml-2 hidden">WhatsApp</span></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="px-4 py-4 border-t border-gray-200 dark:border-gray-700 flex justify-end"><button id="saveWhatsAppBtn" class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">Salvar Configurações</button></div>
+                            </div>
+                        </div>
+                        
+                        <!-- Pré-visualização -->
+                        <div class="space-y-6">
+                            <div class="bg-white rounded-lg shadow overflow-hidden dark:bg-gray-800 dark:border dark:border-gray-700">
+                                <div class="px-4 py-5 sm:px-6 border-b border-gray-200 dark:border-gray-700">
+                                    <h3 class="text-lg font-medium leading-6 text-gray-900 dark:text-gray-100">Pré-visualização ao Vivo</h3>
+                                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Como a página aparece para os visitantes</p>
+                                </div>
+                                <div class="p-4 flex justify-center">
+                                    <div id="livePreview" class="bio-page w-full bg-white border border-gray-200 rounded-lg overflow-hidden dark:bg-gray-900 dark:border-gray-700">
+                                        <div id="previewProfile" class="p-6 flex flex-col items-center text-center">
+                                            <div id="previewAvatar" class="h-24 w-24 rounded-full bg-indigo-100 flex items-center justify-center mb-4 overflow-hidden dark:bg-indigo-900"><i class="fas fa-user text-indigo-600 text-3xl dark:text-indigo-300"></i></div>
+                                            <h2 id="previewName" class="text-xl font-bold text-gray-900 dark:text-gray-100">João Silva</h2>
+                                            <p id="previewBio" class="text-gray-500 mb-3 dark:text-gray-400">Criador Digital</p>
+                                            <div id="previewSocial" class="flex space-x-3"></div>
+                                        </div>
+                                        <div id="previewItems" class="px-4 pb-4 space-y-3"></div>
+                                    </div>
+                                </div>
+                                <div class="px-4 py-4 border-t border-gray-200 bg-gray-50 dark:bg-gray-800 dark:border-gray-700">
+                                    <button id="openPublicPageBtn" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"><i class="fas fa-external-link-alt mr-2"></i> Ver Página Ao Vivo</button>
+                                </div>
+                            </div>
+                            
+                            <!-- Atividade Recente -->
+                            <div class="bg-white rounded-lg shadow overflow-hidden dark:bg-gray-800 dark:border dark:border-gray-700">
+                                <div class="px-4 py-5 sm:px-6 border-b border-gray-200 dark:border-gray-700"><h3 class="text-lg font-medium leading-6 text-gray-900 dark:text-gray-100">Atividade Recente</h3></div>
+                                <div class="p-4">
+                                    <div class="flow-root">
+                                        <ul class="-mb-8">
+                                            <li><div class="relative pb-8"><span class="absolute top-4 left-4 -ml-px h-full w-0.5 bg-gray-200 dark:bg-gray-700" aria-hidden="true"></span><div class="relative flex space-x-3"><div><span class="h-8 w-8 rounded-full bg-green-100 flex items-center justify-center ring-8 ring-white dark:bg-green-900 dark:ring-gray-800"><i class="fas fa-eye text-green-600 text-sm dark:text-green-300"></i></span></div><div class="min-w-0 flex-1 pt-1.5 flex justify-between space-x-4"><div><p class="text-sm text-gray-800 dark:text-gray-200">Página visualizada</p></div><div class="text-right text-sm whitespace-nowrap text-gray-500 dark:text-gray-400"><time datetime="2023-05-24">2h atrás</time></div></div></div></div></li>
+                                            <li><div class="relative pb-8"><span class="absolute top-4 left-4 -ml-px h-full w-0.5 bg-gray-200 dark:bg-gray-700" aria-hidden="true"></span><div class="relative flex space-x-3"><div><span class="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center ring-8 ring-white dark:bg-blue-900 dark:ring-gray-800"><i class="fas fa-mouse-pointer text-blue-600 text-sm dark:text-blue-300"></i></span></div><div class="min-w-0 flex-1 pt-1.5 flex justify-between space-x-4"><div><p class="text-sm text-gray-800 dark:text-gray-200">Link clicado</p></div><div class="text-right text-sm whitespace-nowrap text-gray-500 dark:text-gray-400"><time datetime="2023-05-23">4h atrás</time></div></div></div></div></li>
+                                            <li><div class="relative pb-8"><div class="relative flex space-x-3"><div><span class="h-8 w-8 rounded-full bg-green-100 flex items-center justify-center ring-8 ring-white dark:bg-green-900 dark:ring-gray-800"><i class="fab fa-whatsapp text-green-600 text-sm dark:text-green-300"></i></span></div><div class="min-w-0 flex-1 pt-1.5 flex justify-between space-x-4"><div><p class="text-sm text-gray-800 dark:text-gray-200">Botão WhatsApp clicado</p></div><div class="text-right text-sm whitespace-nowrap text-gray-500 dark:text-gray-400"><time datetime="2023-05-23">1d atrás</time></div></div></div></div></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Usuários -->
+                <div id="usersView" class="hidden">
+                    <div class="bg-white rounded-lg shadow overflow-hidden dark:bg-gray-800 dark:border dark:border-gray-700">
+                        <div class="px-4 py-5 sm:px-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+                            <div>
+                                <h3 class="text-lg font-medium leading-6 text-gray-900 dark:text-gray-100">Usuários</h3>
+                                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Gerencie os domínios e acesse a página de cada usuário</p>
+                            </div>
+                            <button id="addUserBtn" class="px-3 py-2 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700"><i class="fas fa-plus mr-1"></i> Novo Usuário</button>
+                        </div>
+                        <div class="p-4">
+                            <div id="usersList" class="space-y-3"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pacotes de Cards -->
+                <div id="packagesView" class="hidden">
+                    <div class="bg-white rounded-lg shadow overflow-hidden dark:bg-gray-800 dark:border dark:border-gray-700">
+                        <div class="px-4 py-5 sm:px-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+                            <div>
+                                <h3 class="text-lg font-medium leading-6 text-gray-900 dark:text-gray-100">Pacotes de Cards</h3>
+                                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Crie pacotes prontos de cards para adicionar rapidamente a qualquer usuário</p>
+                            </div>
+                            <button id="addPackageBtn" class="px-3 py-2 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700"><i class="fas fa-plus mr-1"></i> Novo Pacote</button>
+                        </div>
+                        <div class="p-4">
+                            <div id="packagesList" class="space-y-3"></div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal Novo Usuário -->
+    <div id="newUserModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg shadow-xl max-w-md w-full dark:bg-gray-800">
+            <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+                <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100">Novo Usuário</h3>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Cadastre um novo usuário com seu próprio domínio</p>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label for="newUserName" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nome</label>
+                    <input type="text" id="newUserName" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200" placeholder="Nome do usuário">
+                </div>
+                <div>
+                    <label for="newUserUsername" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Usuário (@)</label>
+                    <input type="text" id="newUserUsername" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200" placeholder="exemplo">
+                </div>
+                <div>
+                    <label for="newUserEmail" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">E-mail</label>
+                    <input type="email" id="newUserEmail" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200" placeholder="email@exemplo.com">
+                </div>
+                <div>
+                    <label for="newUserDomain" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Domínio da Página</label>
+                    <input type="text" id="newUserDomain" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200" placeholder="exemplo.com.br">
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Domínio personalizado da página pública do usuário</p>
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex justify-end space-x-3">
+                <button id="cancelNewUserBtn" type="button" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700">Cancelar</button>
+                <button id="saveNewUserBtn" type="button" class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">Cadastrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Pacote de Cards -->
+    <div id="packageModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg shadow-xl max-w-lg w-full dark:bg-gray-800 max-h-[90vh] overflow-y-auto">
+            <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+                <h3 id="packageModalTitle" class="text-lg font-medium text-gray-900 dark:text-gray-100">Novo Pacote</h3>
+                <button id="closePackageModalBtn" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label for="packageName" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nome do Pacote</label>
+                    <input type="text" id="packageName" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200" placeholder="Ex: Links Úteis">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Cards do Pacote</label>
+                    <div id="packageCardsList" class="space-y-3"></div>
+                    <button id="addPackageCardBtn" type="button" class="mt-2 w-full py-2 border-2 border-dashed border-gray-300 rounded-lg text-gray-400 hover:text-gray-600 hover:border-gray-400 transition-colors text-sm"><i class="fas fa-plus mr-1"></i> Adicionar Card</button>
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex justify-end space-x-3 sticky bottom-0 bg-white dark:bg-gray-800">
+                <button id="cancelPackageBtn" type="button" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700">Cancelar</button>
+                <button id="savePackageBtn" type="button" class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">Salvar Pacote</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Editar Domínio -->
+    <div id="domainModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg shadow-xl max-w-md w-full dark:bg-gray-800">
+            <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+                <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100">Editar Domínio</h3>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Defina o domínio personalizado da página pública</p>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label for="domainInput" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Domínio</label>
+                    <input type="text" id="domainInput" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200" placeholder="exemplo.com.br">
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Ex: joaosilva.com.br ou minha.pagina.com</p>
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex justify-end space-x-3">
+                <button id="cancelDomainBtn" type="button" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700">Cancelar</button>
+                <button id="saveDomainBtn" type="button" class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">Salvar Domínio</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Página Bio Pública -->
+    <div id="publicBioPage" class="hidden fixed inset-0 bg-white dark:bg-gray-900 z-50 overflow-auto">
+        <div class="min-h-screen flex flex-col">
+            <div class="absolute top-4 right-4">
+                <button id="publicThemeToggle" class="p-2 rounded-full hover:bg-gray-100 mr-2 dark:hover:bg-gray-700"><i id="publicThemeIcon" class="fas fa-moon text-gray-500 dark:text-gray-300"></i></button>
+                <button id="closePublicPage" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700"><i class="fas fa-times text-gray-500 dark:text-gray-300"></i></button>
+            </div>
+            <div class="flex-1 flex items-center justify-center p-4">
+                <div id="publicContent" class="bio-page w-full max-w-md">
+                    <div id="publicProfile" class="p-6 flex flex-col items-center text-center">
+                        <div id="publicAvatar" class="h-24 w-24 rounded-full bg-indigo-100 flex items-center justify-center mb-4 overflow-hidden dark:bg-indigo-900"><i class="fas fa-user text-indigo-600 text-3xl dark:text-indigo-300"></i></div>
+                        <h2 id="publicName" class="text-xl font-bold text-gray-900 dark:text-gray-100">João Silva</h2>
+                        <p id="publicBio" class="text-gray-500 mb-3 dark:text-gray-400">Criador Digital</p>
+                        <div id="publicSocial" class="flex space-x-3"></div>
+                    </div>
+                    <div id="publicItems" class="px-4 pb-4 space-y-3"></div>
+                </div>
+            </div>
+            <a id="whatsappButton" href="#" class="fixed bottom-6 right-6 whatsapp-btn bg-green-500 text-white rounded-full p-4 flex items-center justify-center" target="_blank">
+                <i class="fab fa-whatsapp text-2xl"></i><span class="ml-2 hidden">WhatsApp</span>
+            </a>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        // ===== USUÁRIOS =====
+        const users = [
+            { id: 1, name: 'João Silva', username: 'joaosilva', email: 'joao@exemplo.com', domain: 'joaosilva.meusite.com', state: { profile: { name: 'João Silva', bio: 'Criador Digital', avatar: null }, social: [{ type: 'whatsapp', url: 'https://wa.me/5511999999999' }, { type: 'telegram', url: 'https://t.me/joaosilva' }, { type: 'youtube', url: 'https://youtube.com/@joaosilva' }, { type: 'site', url: 'https://meusite.com' }], items: [{ id: 1, type: 'link', title: 'Minha Loja Online', url: 'https://example.com/store', description: 'exemplo.com/loja', icon: 'fas fa-shopping-bag', color: 'indigo' }, { id: 2, type: 'link', title: 'Meu Blog', url: 'https://example.com/blog', description: 'exemplo.com/blog', icon: 'fas fa-book', color: 'blue' }, { id: 3, type: 'video', title: 'Meu Último Vídeo', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', description: 'Confira meu conteúdo mais recente' }], nextId: 4 } },
+            { id: 2, name: 'Maria Souza', username: 'mariasouza', email: 'maria@exemplo.com', domain: 'mariasouza.meusite.com', state: { profile: { name: 'Maria Souza', bio: 'Influenciadora', avatar: null }, social: [{ type: 'instagram', url: 'https://instagram.com/mariasouza' }, { type: 'site', url: 'https://mariasouza.com' }], items: [{ id: 1, type: 'link', title: 'Loja de Beleza', url: 'https://loja.com', description: 'loja.com', icon: 'fas fa-spa', color: 'pink' }, { id: 2, type: 'video', title: 'Último Vídeo', url: 'https://www.youtube.com/watch?v=abc123', description: 'Meu canal' }], nextId: 3 } },
+            { id: 3, name: 'Carlos Pereira', username: 'carlospereira', email: 'carlos@exemplo.com', domain: 'carlospereira.meusite.com', state: { profile: { name: 'Carlos Pereira', bio: 'Fotógrafo', avatar: null }, social: [{ type: 'instagram', url: 'https://instagram.com/carlos.foto' }, { type: 'site', url: 'https://carlospereira.com' }], items: [{ id: 1, type: 'link', title: 'Portfólio', url: 'https://portfolio.com', description: 'portfolio.com', icon: 'fas fa-camera', color: 'amber' }, { id: 2, type: 'video', title: 'Making Of', url: 'https://www.youtube.com/watch?v=xyz789', description: 'Veja como fotografo' }], nextId: 3 } },
+            { id: 4, name: 'Ana Lima', username: 'analima', email: 'ana@exemplo.com', domain: 'analima.meusite.com', state: { profile: { name: 'Ana Lima', bio: 'Empresária', avatar: null }, social: [{ type: 'instagram', url: 'https://instagram.com/anamakeup' }, { type: 'whatsapp', url: 'https://wa.me/5511988887777' }], items: [{ id: 1, type: 'link', title: 'Loja de Cosméticos', url: 'https://loja.ana.com', description: 'loja.ana.com', icon: 'fas fa-store', color: 'pink' }], nextId: 2 } },
+            { id: 5, name: 'Pedro Santos', username: 'pedrosantos', email: 'pedro@exemplo.com', domain: 'pedrosantos.meusite.com', state: { profile: { name: 'Pedro Santos', bio: 'Desenvolvedor', avatar: null }, social: [{ type: 'github', url: 'https://github.com/pedrosantos' }, { type: 'site', url: 'https://pedrodev.com' }], items: [{ id: 1, type: 'link', title: 'Meus Projetos', url: 'https://github.com/pedrosantos', description: 'github.com/pedrosantos', icon: 'fab fa-github', color: 'gray' }, { id: 2, type: 'video', title: 'Tutorial', url: 'https://www.youtube.com/watch?v=abc456', description: 'Aprenda programação' }], nextId: 3 } }
+        ];
+
+        // ===== PACOTES =====
+        let packages = [
+            { id: 1, name: 'Redes Sociais', cards: [ { title: 'Instagram', url: 'https://instagram.com', icon: 'fab fa-instagram', color: 'pink', image: null }, { title: 'YouTube', url: 'https://youtube.com', icon: 'fab fa-youtube', color: 'red', image: null }, { title: 'Site Oficial', url: 'https://meusite.com', icon: 'fas fa-globe', color: 'blue', image: null } ] },
+            { id: 2, name: 'Destaques', cards: [ { title: 'Loja', url: 'https://loja.com', icon: 'fas fa-shopping-bag', color: 'green', image: null }, { title: 'Blog', url: 'https://blog.com', icon: 'fas fa-book', color: 'amber', image: null } ] }
+        ];
+        let nextPackageId = 3;
+        let editingPackageId = null;
+
+        let currentUserId = 1;
+        let currentUser = users.find(u => u.id === currentUserId);
+        let items = currentUser.state.items;
+        let profileSettings = currentUser.state.profile;
+        let socialLinks = currentUser.state.social;
+        let nextId = currentUser.state.nextId;
+        let currentLinkImage = null;
+        let view = 'dashboard';
+
+        // ===== USUÁRIO =====
+        function saveCurrentState() {
+            currentUser.state.items = items;
+            currentUser.state.profile = profileSettings;
+            currentUser.state.social = socialLinks;
+            currentUser.state.nextId = nextId;
+        }
+
+        function loadUser(id) {
+            saveCurrentState();
+            currentUserId = id;
+            currentUser = users.find(u => u.id === id);
+            items = currentUser.state.items;
+            profileSettings = currentUser.state.profile;
+            socialLinks = currentUser.state.social;
+            nextId = currentUser.state.nextId;
+            currentLinkImage = null;
+            document.getElementById('currentUserDomain').textContent = currentUser.domain;
+            document.getElementById('pageTitle').textContent = 'Painel - ' + currentUser.name;
+            document.getElementById('sidebarName').textContent = currentUser.name;
+            document.getElementById('sidebarName').parentElement.querySelector('.text-xs').textContent = '@' + currentUser.username;
+            renderProfile();
+            renderSocialLinks();
+            renderEditor();
+            renderPreview();
+            updateWhatsAppButton();
+        }
+
+        function populateUserSelect() {
+            const select = document.getElementById('currentUserSelect');
+            select.innerHTML = '';
+            users.forEach(user => {
+                const opt = document.createElement('option');
+                opt.value = user.id;
+                opt.textContent = user.name + ' (@' + user.username + ')';
+                select.appendChild(opt);
+            });
+            select.value = currentUserId;
+        }
+
+        function deleteUser(id) {
+            const user = users.find(u => u.id === id);
+            if (!user) return;
+            if (users.length <= 1) { showToast('Não é possível remover o último usuário', 'error'); return; }
+            const wasCurrent = currentUserId === id;
+            if (wasCurrent) {
+                const nextUser = users.find(u => u.id !== id) || users[0];
+                currentUserId = nextUser.id;
+                currentUser = nextUser;
+                items = currentUser.state.items;
+                profileSettings = currentUser.state.profile;
+                socialLinks = currentUser.state.social;
+                nextId = currentUser.state.nextId;
+                renderProfile(); renderSocialLinks(); renderEditor(); renderPreview(); updateWhatsAppButton();
+                document.getElementById('currentUserDomain').textContent = currentUser.domain;
+                document.getElementById('pageTitle').textContent = 'Painel - ' + currentUser.name;
+                document.getElementById('sidebarName').textContent = currentUser.name;
+                document.getElementById('sidebarName').parentElement.querySelector('.text-xs').textContent = '@' + currentUser.username;
+            }
+            users.splice(users.indexOf(user), 1);
+            populateUserSelect(); renderUsersList();
+            showToast('Usuário ' + user.name + ' removido!', 'error');
+        }
+
+        document.getElementById('currentUserSelect').addEventListener('change', function() {
+            loadUser(parseInt(this.value)); goToView('dashboard'); showToast('Agora gerenciando: ' + currentUser.name);
+        });
+
+        function goToView(v) {
+            view = v;
+            document.querySelectorAll('.nav-link').forEach(el => {
+                if (el.dataset.view === v) { el.classList.add('bg-indigo-800', 'text-white'); el.classList.remove('text-indigo-200'); }
+                else { el.classList.remove('bg-indigo-800', 'text-white'); el.classList.add('text-indigo-200'); }
+            });
+            document.getElementById('dashboardView').classList.toggle('hidden', v !== 'dashboard');
+            document.getElementById('usersView').classList.toggle('hidden', v !== 'users');
+            document.getElementById('packagesView').classList.toggle('hidden', v !== 'packages');
+            if (v === 'dashboard') {
+                document.getElementById('pageTitle').textContent = 'Painel - ' + currentUser.name;
+                populateUserSelect();
+            } else if (v === 'users') {
+                document.getElementById('pageTitle').textContent = 'Usuários';
+                renderUsersList(); populateUserSelect();
+            } else if (v === 'packages') {
+                document.getElementById('pageTitle').textContent = 'Pacotes de Cards';
+                renderPackagesList();
+            }
+        }
+
+        function renderUsersList() {
+            const list = document.getElementById('usersList');
+            list.innerHTML = '';
+            users.forEach(user => {
+                const div = document.createElement('div');
+                div.className = 'bg-gray-50 rounded-lg p-4 border border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 dark:bg-gray-700 dark:border-gray-600';
+                div.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <div class="h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center dark:bg-indigo-900 overflow-hidden">
+                            ${user.state.profile.avatar ? `<img src="${user.state.profile.avatar}" class="w-full h-full object-cover">` : `<i class="fas fa-user text-indigo-600 dark:text-indigo-300"></i>`}
+                        </div>
+                        <div><h4 class="font-medium text-sm text-gray-900 dark:text-gray-100">${user.name}</h4><p class="text-xs text-gray-500 dark:text-gray-400">@${user.username} · ${user.email}</p></div>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-xs bg-slate-200 dark:bg-slate-600 text-slate-600 dark:text-slate-300 px-2 py-1 rounded-full"><i class="fas fa-globe mr-1"></i>${user.domain}</span>
+                        <button data-domain="${user.id}" class="edit-domain-btn px-3 py-1.5 bg-indigo-600 text-white text-xs font-medium rounded-md hover:bg-indigo-700"><i class="fas fa-pen mr-1"></i>Editar Domínio</button>
+                        <button data-user="${user.id}" class="open-user-btn px-3 py-1.5 bg-slate-600 text-white text-xs font-medium rounded-md hover:bg-slate-700"><i class="fas fa-external-link-alt mr-1"></i>Abrir</button>
+                        <button data-user="${user.id}" class="delete-user-btn px-3 py-1.5 bg-red-600 text-white text-xs font-medium rounded-md hover:bg-red-700"><i class="fas fa-trash mr-1"></i></button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+            list.querySelectorAll('.edit-domain-btn').forEach(btn => btn.addEventListener('click', function() { openDomainModal(parseInt(this.dataset.domain)); }));
+            list.querySelectorAll('.open-user-btn').forEach(btn => btn.addEventListener('click', function() { loadUser(parseInt(this.dataset.user)); goToView('dashboard'); showToast('Página de ' + currentUser.name + ' aberta!'); }));
+            list.querySelectorAll('.delete-user-btn').forEach(btn => btn.addEventListener('click', function() { deleteUser(parseInt(this.dataset.user)); }));
+            populateUserSelect();
+        }
+
+        // ===== PACOTES =====
+        function renderPackagesList() {
+            const list = document.getElementById('packagesList');
+            list.innerHTML = '';
+            if (packages.length === 0) { list.innerHTML = '<p class="text-sm text-gray-500 dark:text-gray-400 text-center py-4">Nenhum pacote criado ainda. Clique em "Novo Pacote" para começar.</p>'; return; }
+            packages.forEach(pkg => {
+                const div = document.createElement('div');
+                div.className = 'bg-gray-50 rounded-lg p-4 border border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 dark:bg-gray-700 dark:border-gray-600';
+                div.innerHTML = `
+                    <div><h4 class="font-medium text-sm text-gray-900 dark:text-gray-100">${pkg.name}</h4><p class="text-xs text-gray-500 dark:text-gray-400">${pkg.cards.length} card(s)</p></div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <button data-pkg="${pkg.id}" class="apply-package-btn px-3 py-1.5 bg-green-600 text-white text-xs font-medium rounded-md hover:bg-green-700"><i class="fas fa-plus-circle mr-1"></i>Aplicar ao Usuário</button>
+                        <button data-pkg="${pkg.id}" class="edit-package-btn px-3 py-1.5 bg-indigo-600 text-white text-xs font-medium rounded-md hover:bg-indigo-700"><i class="fas fa-pen mr-1"></i>Editar</button>
+                        <button data-pkg="${pkg.id}" class="delete-package-btn px-3 py-1.5 bg-red-600 text-white text-xs font-medium rounded-md hover:bg-red-700"><i class="fas fa-trash mr-1"></i></button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+            list.querySelectorAll('.apply-package-btn').forEach(btn => btn.addEventListener('click', function() { applyPackage(parseInt(this.dataset.pkg)); }));
+            list.querySelectorAll('.edit-package-btn').forEach(btn => btn.addEventListener('click', function() { openPackageModal(parseInt(this.dataset.pkg)); }));
+            list.querySelectorAll('.delete-package-btn').forEach(btn => btn.addEventListener('click', function() { deletePackage(parseInt(this.dataset.pkg)); }));
+        }
+
+        function applyPackage(pkgId) {
+            const pkg = packages.find(p => p.id === pkgId);
+            if (!pkg) return;
+            saveCurrentState();
+            pkg.cards.forEach(card => {
+                items.push({ id: nextId++, type: 'link', title: card.title, url: card.url, description: getDomain(card.url), icon: card.icon || 'fas fa-link', color: card.color || 'indigo', image: card.image || null });
+            });
+            renderEditor(); renderPreview();
+            showToast('Pacote "' + pkg.name + '" aplicado à página de ' + currentUser.name + ' (' + pkg.cards.length + ' cards)!');
+        }
+
+        function deletePackage(id) {
+            const pkg = packages.find(p => p.id === id);
+            if (!pkg) return;
+            packages = packages.filter(p => p.id !== id);
+            renderPackagesList();
+            showToast('Pacote "' + pkg.name + '" removido!', 'error');
+        }
+
+        function openPackageModal(id) {
+            editingPackageId = id || null;
+            document.getElementById('packageName').value = '';
+            document.getElementById('packageCardsList').innerHTML = '';
+            if (id) {
+                const pkg = packages.find(p => p.id === id);
+                if (!pkg) return;
+                document.getElementById('packageModalTitle').textContent = 'Editar Pacote';
+                document.getElementById('packageName').value = pkg.name;
+                pkg.cards.forEach(card => addPackageCardToModal(card));
+            } else {
+                document.getElementById('packageModalTitle').textContent = 'Novo Pacote';
+                addPackageCardToModal();
+            }
+            document.getElementById('packageModal').classList.remove('hidden');
+        }
+
+        function addPackageCardToModal(cardData) {
+            const cardsList = document.getElementById('packageCardsList');
+            const div = document.createElement('div');
+            div.className = 'package-card-item bg-gray-50 border border-gray-200 rounded-lg p-3 space-y-2 dark:bg-gray-700 dark:border-gray-600';
+            const image = cardData?.image || null;
+            div.innerHTML = `
+                <div class="flex justify-between items-center"><span class="text-xs font-medium text-gray-500 dark:text-gray-400">Card</span><button class="remove-package-card text-red-400 hover:text-red-600"><i class="fas fa-times"></i></button></div>
+                <div><label class="block text-xs text-gray-500 dark:text-gray-400 mb-0.5">Título</label><input type="text" class="card-title w-full px-2 py-1.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-600 dark:border-gray-500 dark:text-gray-200" placeholder="Título do card" value="${cardData?.title || ''}"></div>
+                <div><label class="block text-xs text-gray-500 dark:text-gray-400 mb-0.5">URL</label><input type="text" class="card-url w-full px-2 py-1.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-600 dark:border-gray-500 dark:text-gray-200" placeholder="https://..." value="${cardData?.url || ''}"></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label class="block text-xs text-gray-500 dark:text-gray-400 mb-0.5">Ícone</label><input type="text" class="card-icon w-full px-2 py-1.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-600 dark:border-gray-500 dark:text-gray-200" placeholder="fas fa-link" value="${cardData?.icon || 'fas fa-link'}"></div>
+                    <div><label class="block text-xs text-gray-500 dark:text-gray-400 mb-0.5">Cor</label><select class="card-color w-full px-2 py-1.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-600 dark:border-gray-500 dark:text-gray-200">${['indigo','blue','green','red','purple','pink','amber','gray'].map(c => `<option value="${c}" ${cardData?.color === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+                </div>
+                <div><label class="block text-xs text-gray-500 dark:text-gray-400 mb-0.5">Imagem (opcional)</label><div class="flex items-center space-x-2">
+                    <div class="card-image-preview h-10 w-14 rounded overflow-hidden bg-gray-100 flex items-center justify-center border border-gray-200 dark:bg-gray-600 dark:border-gray-500"><i class="fas fa-image text-gray-400"></i></div>
+                    <button type="button" class="card-upload-image px-2 py-1 bg-indigo-50 text-indigo-600 rounded-md text-xs font-medium hover:bg-indigo-100 dark:bg-indigo-900 dark:text-indigo-300 dark:hover:bg-indigo-800"><i class="fas fa-upload mr-1"></i> Enviar</button>
+                    <button type="button" class="card-remove-image px-2 py-1 bg-gray-100 text-gray-600 rounded-md text-xs font-medium hover:bg-gray-200 dark:bg-gray-600 dark:text-gray-300 dark:hover:bg-gray-500 hidden"><i class="fas fa-times mr-1"></i> Remover</button>
+                    <input type="file" accept="image/*" class="card-image-input sr-only">
+                </div></div>
+            `;
+            cardsList.appendChild(div);
+            if (image) {
+                div.querySelector('.card-image-preview').innerHTML = `<img src="${image}" class="w-full h-full object-cover">`;
+                div.querySelector('.card-remove-image').classList.remove('hidden');
+                div.dataset.image = image;
+            }
+            div.querySelector('.remove-package-card').addEventListener('click', function() { div.remove(); });
+            const uploadBtn = div.querySelector('.card-upload-image'), removeBtn = div.querySelector('.card-remove-image'), input = div.querySelector('.card-image-input'), preview = div.querySelector('.card-image-preview');
+            uploadBtn.addEventListener('click', function() { input.click(); });
+            input.addEventListener('change', function() {
+                const file = this.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        div.dataset.image = e.target.result;
+                        preview.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover">`;
+                        removeBtn.classList.remove('hidden');
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+            removeBtn.addEventListener('click', function() { delete div.dataset.image; preview.innerHTML = '<i class="fas fa-image text-gray-400"></i>'; removeBtn.classList.add('hidden'); input.value = ''; });
+        }
+
+        function closePackageModal() {
+            document.getElementById('packageModal').classList.add('hidden');
+            editingPackageId = null;
+        }
+
+        function savePackage() {
+            const name = document.getElementById('packageName').value.trim();
+            if (!name) { showToast('Dê um nome ao pacote', 'error'); return; }
+            const cardDivs = document.querySelectorAll('#packageCardsList .package-card-item');
+            const cards = [];
+            cardDivs.forEach(div => {
+                const title = div.querySelector('.card-title').value.trim();
+                const url = div.querySelector('.card-url').value.trim();
+                const icon = div.querySelector('.card-icon').value.trim() || 'fas fa-link';
+                const color = div.querySelector('.card-color').value;
+                if (title && url) cards.push({ title, url, icon, color, image: div.dataset.image || null });
+            });
+            if (cards.length === 0) { showToast('Adicione pelo menos um card com título e URL', 'error'); return; }
+            if (editingPackageId) {
+                const pkg = packages.find(p => p.id === editingPackageId);
+                if (pkg) { pkg.name = name; pkg.cards = cards; }
+            } else {
+                packages.push({ id: nextPackageId++, name: name, cards: cards });
+            }
+            closePackageModal(); renderPackagesList();
+            showToast('Pacote "' + name + '" salvo com sucesso!');
+        }
+
+        document.getElementById('addPackageBtn').addEventListener('click', function() { openPackageModal(); });
+        document.getElementById('closePackageModalBtn').addEventListener('click', closePackageModal);
+        document.getElementById('cancelPackageBtn').addEventListener('click', closePackageModal);
+        document.getElementById('addPackageCardBtn').addEventListener('click', function() { addPackageCardToModal(); });
+        document.getElementById('savePackageBtn').addEventListener('click', savePackage);
+        document.getElementById('packageModal').addEventListener('click', function(e) { if (e.target === this) closePackageModal(); });
+
+        // ===== NOVO USUÁRIO =====
+        document.getElementById('addUserBtn').addEventListener('click', function() {
+            ['newUserName','newUserUsername','newUserEmail','newUserDomain'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('newUserModal').classList.remove('hidden');
+        });
+        document.getElementById('cancelNewUserBtn').addEventListener('click', function() { document.getElementById('newUserModal').classList.add('hidden'); });
+        document.getElementById('saveNewUserBtn').addEventListener('click', function() {
+            const name = document.getElementById('newUserName').value.trim();
+            const username = document.getElementById('newUserUsername').value.trim().replace(/[^a-z0-9_]/gi, '');
+            const email = document.getElementById('newUserEmail').value.trim();
+            const domain = document.getElementById('newUserDomain').value.trim();
+            if (!name || !username || !email || !domain) { showToast('Preencha todos os campos', 'error'); return; }
+            users.push({ id: users.length + 1, name, username, email, domain, state: { profile: { name, bio: '', avatar: null }, social: [], items: [], nextId: 1 } });
+            document.getElementById('newUserModal').classList.add('hidden');
+            renderUsersList(); populateUserSelect();
+            showToast('Usuário ' + name + ' cadastrado!');
+        });
+        document.getElementById('newUserModal').addEventListener('click', function(e) { if (e.target === this) this.classList.add('hidden'); });
+
+        // ===== DOMÍNIO =====
+        let editingDomainUserId = null;
+        function openDomainModal(userId) {
+            const user = users.find(u => u.id === userId);
+            if (!user) return;
+            editingDomainUserId = userId;
+            document.getElementById('domainInput').value = user.domain;
+            document.getElementById('domainModal').classList.remove('hidden');
+        }
+        document.getElementById('cancelDomainBtn').addEventListener('click', function() { document.getElementById('domainModal').classList.add('hidden'); });
+        document.getElementById('saveDomainBtn').addEventListener('click', function() {
+            if (!editingDomainUserId) return;
+            const domain = document.getElementById('domainInput').value.trim();
+            if (!domain) { showToast('Digite um domínio válido', 'error'); return; }
+            const user = users.find(u => u.id === editingDomainUserId);
+            user.domain = domain;
+            if (currentUserId === user.id) document.getElementById('currentUserDomain').textContent = domain;
+            document.getElementById('domainModal').classList.add('hidden');
+            renderUsersList();
+            showToast('Domínio de ' + user.name + ' atualizado para ' + domain);
+        });
+
+        // ===== NAVEGAÇÃO =====
+        document.querySelectorAll('.nav-link').forEach(link => link.addEventListener('click', function(e) { e.preventDefault(); goToView(this.dataset.view); }));
+        document.getElementById('toggleSidebar').addEventListener('click', function() { document.querySelector('.sidebar').classList.toggle('collapsed'); document.querySelector('.main-content').classList.toggle('expanded'); });
+        document.getElementById('toggleCollapse').addEventListener('click', function() { document.querySelector('.sidebar').classList.toggle('collapsed'); document.querySelector('.main-content').classList.toggle('expanded'); });
+
+        // ===== TEMA =====
+        const bodyEl = document.body; const themeToggle = document.getElementById('themeToggle'); const themeIcon = document.getElementById('themeIcon'); const publicThemeToggle = document.getElementById('publicThemeToggle'); const publicThemeIcon = document.getElementById('publicThemeIcon');
+        let isDark = false;
+        function applyTheme(dark) {
+            isDark = dark;
+            if (isDark) { bodyEl.classList.add('dark'); themeIcon.classList.remove('fa-moon'); themeIcon.classList.add('fa-sun'); publicThemeIcon.classList.remove('fa-moon'); publicThemeIcon.classList.add('fa-sun'); }
+            else { bodyEl.classList.remove('dark'); themeIcon.classList.remove('fa-sun'); themeIcon.classList.add('fa-moon'); publicThemeIcon.classList.remove('fa-sun'); publicThemeIcon.classList.add('fa-moon'); }
+        }
+        themeToggle.addEventListener('click', () => applyTheme(!isDark));
+        publicThemeToggle.addEventListener('click', () => applyTheme(!isDark));
+        applyTheme(false);
+
+        // ===== REFERÊNCIAS =====
+        const editorList = document.getElementById('editorList');
+        const previewItems = document.getElementById('previewItems');
+        const publicItems = document.getElementById('publicItems');
+        const contentModal = document.getElementById('contentModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const contentType = document.getElementById('contentType');
+        const linkFields = document.getElementById('linkFields');
+        const videoFields = document.getElementById('videoFields');
+        const headerFields = document.getElementById('headerFields');
+        const toast = document.getElementById('toast');
+
+        const profileAvatarDisplay = document.getElementById('profileAvatarDisplay');
+        const profileAvatarInput = document.getElementById('profileAvatar');
+        const uploadAvatarBtn = document.getElementById('uploadAvatarBtn');
+        const removeAvatarBtn = document.getElementById('removeAvatarBtn');
+        const profileNameInput = document.getElementById('profileName');
+        const profileBioInput = document.getElementById('profileBio');
+        const saveProfileBtn = document.getElementById('saveProfileBtn');
+
+        const socialLinksList = document.getElementById('socialLinksList');
+        const addSocialBtn = document.getElementById('addSocialBtn');
+        const saveSocialBtn = document.getElementById('saveSocialBtn');
+
+        function showToast(message, type = 'success') {
+            toast.textContent = message;
+            toast.className = 'toast show ' + type;
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function renderProfile() {
+            const sidebarAvatar = document.getElementById('sidebarAvatar');
+            if (profileSettings.avatar) sidebarAvatar.innerHTML = `<img src="${profileSettings.avatar}" class="w-full h-full object-cover">`;
+            else sidebarAvatar.innerHTML = '<i class="fas fa-user text-indigo-300"></i>';
+            document.getElementById('sidebarName').textContent = profileSettings.name;
+            if (profileSettings.avatar) profileAvatarDisplay.innerHTML = `<img src="${profileSettings.avatar}" class="w-full h-full object-cover rounded-full">`;
+            else profileAvatarDisplay.innerHTML = '<i class="fas fa-user"></i>';
+            profileNameInput.value = profileSettings.name;
+            profileBioInput.value = profileSettings.bio;
+            const previewAvatar = document.getElementById('previewAvatar');
+            if (profileSettings.avatar) previewAvatar.innerHTML = `<img src="${profileSettings.avatar}" class="w-full h-full object-cover">`;
+            else previewAvatar.innerHTML = '<i class="fas fa-user text-indigo-600 text-3xl dark:text-indigo-300"></i>';
+            document.getElementById('previewName').textContent = profileSettings.name;
+            document.getElementById('previewBio').textContent = profileSettings.bio;
+            const publicAvatar = document.getElementById('publicAvatar');
+            if (profileSettings.avatar) publicAvatar.innerHTML = `<img src="${profileSettings.avatar}" class="w-full h-full object-cover">`;
+            else publicAvatar.innerHTML = '<i class="fas fa-user text-indigo-600 text-3xl dark:text-indigo-300"></i>';
+            document.getElementById('publicName').textContent = profileSettings.name;
+            document.getElementById('publicBio').textContent = profileSettings.bio;
+        }
+
+        function renderSocialLinks() {
+            ['previewSocial','publicSocial'].forEach(containerId => {
+                const container = document.getElementById(containerId);
+                container.innerHTML = '';
+                socialLinks.forEach(link => {
+                    const a = document.createElement('a');
+                    a.href = link.url; a.target = '_blank';
+                    a.className = 'h-8 w-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600';
+                    a.innerHTML = `<i class="${getSocialIcon(link.type)}"></i>`;
+                    container.appendChild(a);
+                });
+            });
+            socialLinksList.innerHTML = '';
+            socialLinks.forEach((link, index) => {
+                const div = document.createElement('div');
+                div.className = 'social-link-item';
+                div.innerHTML = `
+                    <select data-index="${index}" class="social-type border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200">
+                        <option value="whatsapp" ${link.type === 'whatsapp' ? 'selected' : ''}>WhatsApp</option>
+                        <option value="telegram" ${link.type === 'telegram' ? 'selected' : ''}>Telegram</option>
+                        <option value="youtube" ${link.type === 'youtube' ? 'selected' : ''}>YouTube</option>
+                        <option value="instagram" ${link.type === 'instagram' ? 'selected' : ''}>Instagram</option>
+                        <option value="facebook" ${link.type === 'facebook' ? 'selected' : ''}>Facebook</option>
+                        <option value="github" ${link.type === 'github' ? 'selected' : ''}>GitHub</option>
+                        <option value="site" ${link.type === 'site' ? 'selected' : ''}>Site</option>
+                        <option value="custom" ${link.type === 'custom' ? 'selected' : ''}>Outro</option>
+                    </select>
+                    <input type="text" data-index="${index}" class="social-url flex-1 border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200" placeholder="URL" value="${link.url}">
+                    <button data-index="${index}" class="remove-social text-red-400 hover:text-red-600"><i class="fas fa-times"></i></button>
+                `;
+                socialLinksList.appendChild(div);
+            });
+            socialLinksList.querySelectorAll('.social-type').forEach(select => select.addEventListener('change', function() { const idx = parseInt(this.dataset.index); socialLinks[idx].type = this.value; renderSocialLinks(); }));
+            socialLinksList.querySelectorAll('.social-url').forEach(input => input.addEventListener('change', function() { const idx = parseInt(this.dataset.index); socialLinks[idx].url = this.value; }));
+            socialLinksList.querySelectorAll('.remove-social').forEach(btn => btn.addEventListener('click', function() { socialLinks.splice(parseInt(this.dataset.index), 1); renderSocialLinks(); }));
+        }
+
+        function getSocialIcon(type) {
+            const icons = { whatsapp: 'fab fa-whatsapp', telegram: 'fab fa-telegram-plane', youtube: 'fab fa-youtube', instagram: 'fab fa-instagram', facebook: 'fab fa-facebook-f', github: 'fab fa-github', site: 'fas fa-globe', custom: 'fas fa-link' };
+            return icons[type] || icons.custom;
+        }
+
+        function renderEditor() {
+            editorList.innerHTML = '';
+            items.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'bg-gray-50 rounded-lg p-4 border border-gray-200 relative drag-item dark:bg-gray-700 dark:border-gray-600';
+                div.setAttribute('draggable', 'true');
+                div.dataset.id = item.id;
+                div.dataset.type = item.type;
+                let content;
+                if (item.type === 'link') {
+                    const color = item.color || 'indigo';
+                    const icon = item.icon || 'fas fa-link';
+                    content = `
+                        <div class="flex items-center space-x-3">
+                            <div class="h-10 w-10 rounded bg-${color}-100 flex items-center justify-center dark:bg-${color}-900"><i class="${icon} text-${color}-600 dark:text-${color}-300"></i></div>
+                            <div><h4 class="font-medium text-sm text-gray-900 dark:text-gray-100">${item.title}</h4><p class="text-xs text-gray-500 dark:text-gray-400">${item.description || item.url}</p></div>
+                        </div>
+                    `;
+                } else if (item.type === 'video') {
+                    content = `
+                        <div class="flex items-center space-x-3">
+                            <div class="h-10 w-10 rounded bg-purple-100 flex items-center justify-center dark:bg-purple-900"><i class="fab fa-youtube text-purple-600 dark:text-purple-300"></i></div>
+                            <div><h4 class="font-medium text-sm text-gray-900 dark:text-gray-100">${item.title}</h4><p class="text-xs text-gray-500 dark:text-gray-400">${item.description || item.url}</p></div>
+                        </div>
+                    `;
+                } else if (item.type === 'header') {
+                    content = `
+                        <div class="flex items-center space-x-3">
+                            <div class="h-10 w-10 rounded bg-slate-200 flex items-center justify-center dark:bg-slate-700"><i class="fas fa-heading text-slate-600 dark:text-slate-300"></i></div>
+                            <div><h4 class="font-bold text-base text-gray-900 dark:text-gray-100 uppercase tracking-wide">${item.title}</h4><p class="text-xs text-gray-400 dark:text-gray-500">Cabeçalho</p></div>
+                        </div>
+                    `;
+                }
+                div.innerHTML = `
+                    <div class="absolute top-2 right-2 drag-handle text-gray-300 hover:text-gray-500"><i class="fas fa-grip-vertical"></i></div>
+                    <div class="flex justify-between items-start">
+                        ${content}
+                        <div class="flex space-x-2">
+                            <button class="text-gray-400 hover:text-gray-600 edit-btn" data-id="${item.id}"><i class="fas fa-edit"></i></button>
+                            <button class="text-red-400 hover:text-red-600 delete-btn" data-id="${item.id}"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                `;
+                editorList.appendChild(div);
+            });
+            document.querySelectorAll('.drag-item').forEach(item => {
+                item.addEventListener('dragstart', handleDragStart);
+                item.addEventListener('dragover', handleDragOver);
+                item.addEventListener('dragleave', handleDragLeave);
+                item.addEventListener('drop', handleDrop);
+                item.addEventListener('dragend', handleDragEnd);
+            });
+            editorList.querySelectorAll('.edit-btn').forEach(btn => btn.addEventListener('click', function() { openEditModal(parseInt(this.dataset.id)); }));
+            editorList.querySelectorAll('.delete-btn').forEach(btn => btn.addEventListener('click', function() { deleteItem(parseInt(this.dataset.id)); }));
+        }
+
+        function renderPreview() {
+            previewItems.innerHTML = '';
+            items.forEach(item => {
+                let div;
+                if (item.type === 'link') {
+                    div = document.createElement('div');
+                    div.className = 'bio-card bg-gray-50 rounded-lg p-3 border border-gray-200 flex items-center justify-between dark:bg-gray-700 dark:border-gray-600';
+                    const color = item.color || 'indigo';
+                    const icon = item.icon || 'fas fa-link';
+                    if (item.image) {
+                        div.innerHTML = `<div class="flex items-center"><img src="${item.image}" class="h-16 w-16 rounded-lg object-cover"><div class="flex-1 p-3 flex flex-col items-center text-center"><h4 class="font-medium text-sm text-gray-900 dark:text-gray-100">${item.title}</h4><p class="text-xs text-gray-500 dark:text-gray-400">${item.description || item.url}</p></div></div>`;
+                    } else {
+                        div.innerHTML = `<div class="flex items-center space-x-3"><div class="h-10 w-10 rounded bg-${color}-100 flex items-center justify-center dark:bg-${color}-900"><i class="${icon} text-${color}-600 dark:text-${color}-300"></i></div><div><h4 class="font-medium text-sm text-gray-900 dark:text-gray-100">${item.title}</h4><p class="text-xs text-gray-500 dark:text-gray-400">${item.description || item.url}</p></div></div><i class="fas fa-chevron-right text-gray-400"></i>`;
+                    }
+                    previewItems.appendChild(div);
+                } else if (item.type === 'video') {
+                    previewItems.appendChild(createVideoElement(item.url, item.title, item.description));
+                } else if (item.type === 'header') {
+                    div = document.createElement('div');
+                    div.className = 'py-2 px-1 border-b border-gray-200 dark:border-gray-700';
+                    div.innerHTML = `<h3 class="text-lg font-bold text-center text-gray-900 dark:text-gray-100 uppercase tracking-wide">${item.title}</h3>`;
+                    previewItems.appendChild(div);
+                }
+            });
+            renderPublicPage();
+        }
+
+        function renderPublicPage() {
+            publicItems.innerHTML = '';
+            items.forEach(item => {
+                if (item.type === 'link') {
+                    const linkDiv = document.createElement('a');
+                    linkDiv.href = item.url; linkDiv.target = '_blank';
+                    const color = item.color || 'indigo';
+                    const icon = item.icon || 'fas fa-link';
+                    if (item.image) {
+                        linkDiv.className = 'block bio-card bg-gray-50 rounded-lg border border-gray-200 hover:border-indigo-300 overflow-hidden dark:bg-gray-800 dark:border-gray-700';
+                        linkDiv.innerHTML = `<div class="flex items-center"><img src="${item.image}" class="h-16 w-16 rounded-lg object-cover m-3"><div class="flex-1 flex flex-col items-center text-center"><h4 class="font-medium text-sm text-gray-900 dark:text-gray-100">${item.title}</h4><p class="text-xs text-gray-500 dark:text-gray-400">${item.description || item.url}</p></div><div class="h-16 w-16 m-3 invisible"></div></div>`;
+                    } else {
+                        linkDiv.className = 'block bio-card bg-gray-50 rounded-lg border border-gray-200 flex flex-col items-center text-center hover:border-indigo-300 overflow-hidden dark:bg-gray-800 dark:border-gray-700';
+                        linkDiv.innerHTML = `<div class="p-4 flex flex-col items-center"><div class="h-12 w-12 rounded-full bg-${color}-100 flex items-center justify-center mb-2 dark:bg-${color}-900"><i class="${icon} text-${color}-600 dark:text-${color}-300 text-lg"></i></div><h4 class="font-medium text-sm text-gray-900 dark:text-gray-100">${item.title}</h4><p class="text-xs text-gray-500 dark:text-gray-400">${item.description || item.url}</p></div>`;
+                    }
+                    publicItems.appendChild(linkDiv);
+                } else if (item.type === 'video') {
+                    publicItems.appendChild(createVideoElement(item.url, item.title, item.description));
+                } else if (item.type === 'header') {
+                    const headerDiv = document.createElement('div');
+                    headerDiv.className = 'py-2 px-1 border-b border-gray-200 dark:border-gray-700';
+                    headerDiv.innerHTML = `<h3 class="text-lg font-bold text-center text-gray-900 dark:text-gray-100 uppercase tracking-wide">${item.title}</h3>`;
+                    publicItems.appendChild(headerDiv);
+                }
+            });
+        }
+
+        function createVideoElement(url, title, description) {
+            const div = document.createElement('div');
+            div.className = 'bio-card bg-gray-50 rounded-lg p-4 border border-gray-200 dark:bg-gray-800 dark:border-gray-700';
+            const videoId = getYouTubeId(url);
+            div.innerHTML = `<h4 class="font-medium text-gray-900 mb-2 text-center dark:text-gray-100">${title}</h4><div class="video-preview bg-black rounded overflow-hidden relative cursor-pointer group" onclick="expandVideo(this, '${videoId}')"><div class="w-full h-full flex items-center justify-center text-white bg-gradient-to-br from-gray-900 to-black"><div class="absolute inset-0 flex items-center justify-center"><div class="w-16 h-16 rounded-full bg-red-600 flex items-center justify-center group-hover:scale-110 transition-transform"><i class="fas fa-play text-white text-2xl ml-1"></i></div></div></div></div><p class="text-sm text-gray-500 mt-2 text-center dark:text-gray-400">${description}</p>`;
+            return div;
+        }
+        function expandVideo(el, videoId) { el.innerHTML = `<iframe class="w-full h-full" src="https://www.youtube.com/embed/${videoId}?autoplay=1" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`; }
+        function getYouTubeId(url) { try { const p = new URL(url); if (p.hostname.includes('youtu.be')) return p.pathname.slice(1); if (p.hostname.includes('youtube.com')) return p.searchParams.get('v'); } catch(e) {} return null; }
+
+        let dragItemId = null;
+        function handleDragStart(e) { if (!e.target.closest('.drag-handle')) { e.preventDefault(); return false; } dragItemId = parseInt(e.target.closest('.drag-item').dataset.id); e.target.closest('.drag-item').classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; }
+        function handleDragOver(e) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; e.target.closest('.drag-item')?.classList.add('drag-over'); }
+        function handleDragLeave(e) { e.target.closest('.drag-item')?.classList.remove('drag-over'); }
+        function handleDrop(e) {
+            e.preventDefault();
+            const targetItem = e.target.closest('.drag-item');
+            if (!targetItem) return;
+            const targetId = parseInt(targetItem.dataset.id);
+            targetItem.classList.remove('drag-over');
+            if (dragItemId === targetId) return;
+            const fromIndex = items.findIndex(i => i.id === dragItemId);
+            const toIndex = items.findIndex(i => i.id === targetId);
+            const [movedItem] = items.splice(fromIndex, 1);
+            items.splice(toIndex, 0, movedItem);
+            renderEditor(); renderPreview();
+        }
+        function handleDragEnd(e) { e.target.classList.remove('dragging'); document.querySelectorAll('.drag-item').forEach(i => i.classList.remove('drag-over')); dragItemId = null; }
+
+        // Modal
+        function openAddModal() {
+            modalTitle.textContent = 'Adicionar Conteúdo';
+            contentType.value = 'link';
+            linkFields.classList.remove('hidden'); videoFields.classList.add('hidden'); headerFields.classList.add('hidden');
+            ['linkTitle','linkUrl','linkIcon','videoUrl','videoTitle','videoDesc','headerTitle'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('linkIcon').value = 'fas fa-link';
+            currentLinkImage = null;
+            document.getElementById('linkImagePreview').innerHTML = '<i class="fas fa-image text-gray-400"></i>';
+            document.getElementById('removeLinkImageBtn').classList.add('hidden');
+            document.getElementById('linkImageInput').value = '';
+            contentModal.classList.remove('hidden');
+        }
+
+        function openEditModal(id) {
+            const item = items.find(i => i.id === id);
+            if (!item) return;
+            modalTitle.textContent = 'Editar Conteúdo';
+            contentType.value = item.type;
+            if (item.type === 'link') {
+                linkFields.classList.remove('hidden'); videoFields.classList.add('hidden'); headerFields.classList.add('hidden');
+                document.getElementById('linkTitle').value = item.title;
+                document.getElementById('linkUrl').value = item.url;
+                document.getElementById('linkIcon').value = item.icon || 'fas fa-link';
+                currentLinkImage = item.image || null;
+                const preview = document.getElementById('linkImagePreview');
+                const removeBtn = document.getElementById('removeLinkImageBtn');
+                if (currentLinkImage) { preview.innerHTML = `<img src="${currentLinkImage}" class="w-full h-full object-cover">`; removeBtn.classList.remove('hidden'); }
+                else { preview.innerHTML = '<i class="fas fa-image text-gray-400"></i>'; removeBtn.classList.add('hidden'); }
+                document.getElementById('linkImageInput').value = '';
+            } else if (item.type === 'video') {
+                linkFields.classList.add('hidden'); videoFields.classList.remove('hidden'); headerFields.classList.add('hidden');
+                document.getElementById('videoUrl').value = item.url;
+                document.getElementById('videoTitle').value = item.title;
+                document.getElementById('videoDesc').value = item.description || '';
+            } else if (item.type === 'header') {
+                linkFields.classList.add('hidden'); videoFields.classList.add('hidden'); headerFields.classList.remove('hidden');
+                document.getElementById('headerTitle').value = item.title;
+            }
+            contentModal.dataset.editId = id;
+            contentModal.classList.remove('hidden');
+        }
+
+        function closeModal() { contentModal.classList.add('hidden'); delete contentModal.dataset.editId; }
+
+        function addItem(type) {
+            if (type === 'link') {
+                const title = document.getElementById('linkTitle').value.trim();
+                const url = document.getElementById('linkUrl').value.trim();
+                const icon = document.getElementById('linkIcon').value.trim() || 'fas fa-link';
+                if (!title || !url) { showToast('Preencha título e URL do link', 'error'); return; }
+                items.push({ id: nextId++, type: 'link', title, url, description: getDomain(url), icon, color: 'indigo', image: currentLinkImage || null });
+                showToast('Link adicionado!');
+            } else if (type === 'video') {
+                const url = document.getElementById('videoUrl').value.trim();
+                const title = document.getElementById('videoTitle').value.trim();
+                const desc = document.getElementById('videoDesc').value.trim();
+                if (!getYouTubeId(url)) { showToast('URL de vídeo inválida', 'error'); return; }
+                items.push({ id: nextId++, type: 'video', url, title: title || 'Vídeo', description: desc || '' });
+                showToast('Vídeo adicionado!');
+            } else if (type === 'header') {
+                const title = document.getElementById('headerTitle').value.trim();
+                if (!title) { showToast('Digite o título do cabeçalho', 'error'); return; }
+                items.push({ id: nextId++, type: 'header', title });
+                showToast('Cabeçalho adicionado!');
+            }
+            renderEditor(); renderPreview(); closeModal();
+        }
+
+        function editItem(id) {
+            const item = items.find(i => i.id === id);
+            if (!item) return;
+            if (item.type === 'link') {
+                const newTitle = document.getElementById('linkTitle').value.trim();
+                const newUrl = document.getElementById('linkUrl').value.trim();
+                const newIcon = document.getElementById('linkIcon').value.trim() || 'fas fa-link';
+                if (!newTitle || !newUrl) { showToast('Preencha título e URL do link', 'error'); return; }
+                Object.assign(item, { title: newTitle, url: newUrl, icon: newIcon, description: getDomain(newUrl), image: currentLinkImage || null });
+            } else if (item.type === 'video') {
+                const newUrl = document.getElementById('videoUrl').value.trim();
+                const newTitle = document.getElementById('videoTitle').value.trim();
+                const newDesc = document.getElementById('videoDesc').value.trim();
+                if (!getYouTubeId(newUrl)) { showToast('URL de vídeo inválida', 'error'); return; }
+                Object.assign(item, { url: newUrl, title: newTitle || 'Vídeo', description: newDesc });
+            } else if (item.type === 'header') {
+                const newTitle = document.getElementById('headerTitle').value.trim();
+                if (!newTitle) { showToast('Digite o título do cabeçalho', 'error'); return; }
+                item.title = newTitle;
+            }
+            renderEditor(); renderPreview(); closeModal(); showToast('Conteúdo atualizado!');
+        }
+
+        function deleteItem(id) {
+            items = items.filter(i => i.id !== id);
+            renderEditor(); renderPreview(); showToast('Conteúdo removido', 'error');
+        }
+        function getDomain(url) { try { return new URL(url).hostname; } catch(e) { return url; } }
+
+        // Eventos modal
+        document.getElementById('addContentBtn').addEventListener('click', openAddModal);
+        document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+        document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+        contentType.addEventListener('change', function() {
+            linkFields.classList.toggle('hidden', this.value !== 'link');
+            videoFields.classList.toggle('hidden', this.value !== 'video');
+            headerFields.classList.toggle('hidden', this.value !== 'header');
+        });
+        document.getElementById('saveContentBtn').addEventListener('click', function() { const editId = contentModal.dataset.editId; if (editId) editItem(parseInt(editId)); else addItem(contentType.value); });
+        contentModal.addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+
+        // Upload imagem link
+        document.getElementById('uploadLinkImageBtn').addEventListener('click', function() { document.getElementById('linkImageInput').click(); });
+        document.getElementById('linkImageInput').addEventListener('change', function() {
+            const file = this.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    currentLinkImage = e.target.result;
+                    document.getElementById('linkImagePreview').innerHTML = `<img src="${currentLinkImage}" class="w-full h-full object-cover">`;
+                    document.getElementById('removeLinkImageBtn').classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        document.getElementById('removeLinkImageBtn').addEventListener('click', function() {
+            currentLinkImage = null;
+            document.getElementById('linkImagePreview').innerHTML = '<i class="fas fa-image text-gray-400"></i>';
+            document.getElementById('removeLinkImageBtn').classList.add('hidden');
+            document.getElementById('linkImageInput').value = '';
+        });
+
+        // Perfil
+        uploadAvatarBtn.addEventListener('click', function() { profileAvatarInput.click(); });
+        profileAvatarInput.addEventListener('change', function() {
+            const file = this.files[0];
+            if (file) { const reader = new FileReader(); reader.onload = function(e) { profileSettings.avatar = e.target.result; renderProfile(); }; reader.readAsDataURL(file); }
+        });
+        removeAvatarBtn.addEventListener('click', function() { profileSettings.avatar = null; profileAvatarInput.value = ''; renderProfile(); });
+        saveProfileBtn.addEventListener('click', function() { profileSettings.name = profileNameInput.value.trim() || 'Sem nome'; profileSettings.bio = profileBioInput.value.trim() || ''; renderProfile(); showToast('Perfil salvo!'); });
+
+        // Redes
+        addSocialBtn.addEventListener('click', function() { socialLinks.push({ type: 'site', url: 'https://' }); renderSocialLinks(); });
+        saveSocialBtn.addEventListener('click', function() { renderSocialLinks(); showToast('Redes sociais salvas!'); });
+
+        // WhatsApp
+        const whatsappToggle = document.getElementById('whatsappToggle');
+        const whatsappSettings = document.getElementById('whatsappSettings');
+        const whatsappNumber = document.getElementById('whatsappNumber');
+        const whatsappMessage = document.getElementById('whatsappMessage');
+        const positionRight = document.getElementById('position-right');
+        const positionLeft = document.getElementById('position-left');
+        const styleIcon = document.getElementById('style-icon');
+        const styleText = document.getElementById('style-text');
+        const desktopToggle = document.getElementById('desktopToggle');
+        const mobileToggle = document.getElementById('mobileToggle');
+        const whatsappPreview = document.getElementById('whatsappPreview');
+        const whatsappPreviewContainer = document.getElementById('whatsappPreviewContainer');
+        const whatsappButton = document.getElementById('whatsappButton');
+
+        whatsappToggle.addEventListener('change', function() { whatsappSettings.classList.toggle('hidden', !this.checked); whatsappButton.classList.toggle('hidden', !this.checked); });
+        function updateWhatsAppPreview() {
+            if (positionLeft.checked) { whatsappPreviewContainer.classList.remove('justify-end'); whatsappPreviewContainer.classList.add('justify-start'); whatsappButton.style.left = '1.5rem'; whatsappButton.style.right = 'auto'; }
+            else { whatsappPreviewContainer.classList.remove('justify-start'); whatsappPreviewContainer.classList.add('justify-end'); whatsappButton.style.right = '1.5rem'; whatsappButton.style.left = 'auto'; }
+            const textSpan = whatsappPreview.querySelector('span');
+            if (styleText.checked) { textSpan.classList.remove('hidden'); whatsappPreview.classList.add('px-4'); whatsappButton.querySelector('span').classList.remove('hidden'); whatsappButton.classList.add('px-4'); }
+            else { textSpan.classList.add('hidden'); whatsappPreview.classList.remove('px-4'); whatsappButton.querySelector('span').classList.add('hidden'); whatsappButton.classList.remove('px-4'); }
+        }
+        positionRight.addEventListener('change', updateWhatsAppPreview);
+        positionLeft.addEventListener('change', updateWhatsAppPreview);
+        styleIcon.addEventListener('change', updateWhatsAppPreview);
+        styleText.addEventListener('change', updateWhatsAppPreview);
+        desktopToggle.addEventListener('change', function() { whatsappButton.classList.toggle('hidden', !this.checked && window.innerWidth >= 768); });
+        mobileToggle.addEventListener('change', function() { whatsappButton.classList.toggle('hidden', !this.checked && window.innerWidth < 768); });
+        document.getElementById('saveWhatsAppBtn').addEventListener('click', function() { showToast('Configurações do WhatsApp salvas!'); });
+        function updateWhatsAppButton() {
+            const number = whatsappNumber.value.trim();
+            const message = whatsappMessage.value.trim() || 'Olá! Vim através da sua página New Hub';
+            whatsappButton.href = `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+        }
+        whatsappNumber.addEventListener('input', updateWhatsAppButton);
+        whatsappMessage.addEventListener('input', updateWhatsAppButton);
+        updateWhatsAppButton();
+
+        // Página pública
+        const publicBioPage = document.getElementById('publicBioPage');
+        document.getElementById('openPublicPageBtn').addEventListener('click', function() { renderPublicPage(); updateWhatsAppButton(); publicBioPage.classList.remove('hidden'); });
+        document.getElementById('closePublicPage').addEventListener('click', function() { publicBioPage.classList.add('hidden'); });
+
+        // Inicialização
+        loadUser(currentUserId);
+        populateUserSelect();
+        goToView('dashboard');
+    </script>
+</body>
+</html>
